@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c1aa669b-608f-4f82-9a9d-bd1f6c0766bb",
     "name": "Java Architecture API",
-    "description": "Register a user, log in, and retrieve the authenticated user's profile.",
+    "description": "Register a user, wait for the Kafka onboarding saga, log in, and retrieve the authenticated user's profile.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -25,10 +25,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Registration returns 201', () => pm.response.to.have.status(201));",
-              "if (pm.response.code === 201) {",
+              "pm.test('Registration returns 202 Accepted', () => pm.response.to.have.status(202));",
+              "if (pm.response.code === 202) {",
               "  const body = pm.response.json();",
-              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('sagaId', body.sagaId);",
+              "  pm.collectionVariables.unset('accessToken');",
+              "  pm.execution.setNextRequest('Onboarding status');",
               "}"
             ]
           }
@@ -62,7 +64,47 @@
             "register"
           ]
         },
-        "description": "Creates a unique test user and saves the returned JWT and credentials as collection variables."
+        "description": "Creates a unique test user and saves the saga ID and credentials. Run the collection to poll onboarding."
+      },
+      "response": []
+    },
+    {
+      "name": "Onboarding status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const state = pm.response.json().status;",
+              "pm.test('Onboarding status is returned', () => pm.response.to.have.status(200));",
+              "if (state === 'COMPLETED') {",
+              "  pm.execution.setNextRequest('Login');",
+              "} else if (state === 'IN_PROGRESS' || state === 'COMPENSATING') {",
+              "  pm.execution.setNextRequest('Onboarding status');",
+              "} else {",
+              "  pm.test('Onboarding completed successfully', () => pm.expect(state).to.eql('COMPLETED'));",
+              "  pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/onboarding/{{sagaId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "onboarding",
+            "{{sagaId}}"
+          ]
+        },
+        "description": "Polls until the saga completes, then continues to Login when run in the collection runner."
       },
       "response": []
     },
@@ -159,6 +201,11 @@
     },
     {
       "key": "testPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sagaId",
       "value": "",
       "type": "string"
     },

@@ -5,6 +5,7 @@ import com.arc.java_architecture.exception.InvalidCredentialsException;
 import com.arc.java_architecture.mapper.UserMapper;
 import com.arc.java_architecture.repository.UserRepository;
 import java.util.Locale;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "userProfiles", key = "#email")
     public UserResponse getByEmail(String email) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         return userRepository.findByEmail(normalizedEmail)

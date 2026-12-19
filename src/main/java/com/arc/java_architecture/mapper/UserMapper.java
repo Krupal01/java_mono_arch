@@ -13,6 +13,7 @@ public class UserMapper {
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail(),
+                user.getStatus(),
                 user.getCreatedAt());
     }
 }

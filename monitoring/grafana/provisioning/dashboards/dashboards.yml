@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Java Architecture
+    orgId: 1
+    folder: Java Architecture
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards
